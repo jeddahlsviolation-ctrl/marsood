@@ -1,6 +1,6 @@
 // يحفظ ملفات الموقع في الجوال ليفتح بدون إنترنت.
 // عند أي تحديث للموقع غيّر رقم الإصدار هنا.
-const VERSION = 'marsood-v1';
+const VERSION = 'marsood-v3';
 const FILES = [
   './', './index.html', './config.js', './fonts.css', './manifest.webmanifest',
   './vendor/html2canvas.min.js', './vendor/jspdf.umd.min.js',

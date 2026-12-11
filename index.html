@@ -103,6 +103,7 @@
   .p-ph img{max-width:100%;max-height:100%;width:auto;height:auto;display:block}
 
   body{padding-bottom:env(safe-area-inset-bottom)}
+  .topbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.topbtns button{padding:8px 12px;font-size:14px}
   .status{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;margin-bottom:12px}
   .pill{border-radius:20px;padding:5px 12px;background:#e9eef2}
   .pill.on{background:#e6f4ea;color:var(--ok)}
@@ -114,14 +115,27 @@
   .pending button{padding:4px 10px;font-size:13px}
   .tip{background:#e8f4f8;color:#0b5e75;border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:12px}
   .saved{font-size:13px;color:var(--muted);margin-top:8px;min-height:18px}
+  .rep{border-top:1px solid #eef2f5;padding:12px 0;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .rep:first-of-type{border-top:0}
+  .rep b{display:block;font-size:15px}
+  .rep small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+  .badge{white-space:nowrap;border-radius:20px;padding:4px 10px;font-size:13px;font-weight:700;background:#eef3f6;color:#334;display:inline-block}
+  .b-wait{background:#fff4e0;color:#8a5a00}.b-ok{background:#e6f4ea;color:var(--ok)}.b-rev{background:#e8f0fe;color:#1a56b0}
+  .b-done{background:#e0f5f5;color:var(--teal-d)}.b-x{background:#fdecec;color:var(--err)}.b-draft{background:#f1eefb;color:#5b3fa8}
+  .searchrow{display:flex;gap:8px}.searchrow input{flex:1}.searchrow button{white-space:nowrap;flex:0}
+  h3{font-size:16px;margin:16px 0 4px}
+  .empty{color:var(--muted);font-size:14px;padding:8px 0}
+  .schoolinfo{margin-top:12px;background:#f3faf9;border:1px solid #d3eeec;border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:14px}
+  .schoolinfo div span{display:block;color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
 <div class="app">
   <header class="top">
     <div class="brand">مرصود<small>إصدار مخالفات المقاول - LAND STERLING</small></div>
-    <div>
+    <div class="topbtns">
       <button class="ghost hidden" id="btnInstall" type="button">تثبيت التطبيق</button>
+      <button class="ghost hidden" id="btnReports" type="button">📋 تقاريري</button>
       <button class="ghost hidden" id="btnLogout" type="button">خروج</button>
     </div>
   </header>
@@ -143,6 +157,24 @@
     <div class="msg" id="loginMsg"></div>
   </section>
 
+  <!-- متابعة التقارير -->
+  <section class="card hidden" id="reportsView">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <h2>متابعة المخالفات</h2>
+      <button class="ghost" id="btnBackToForm" type="button">رجوع للتقرير</button>
+    </div>
+    <p class="hint" id="repHint">حالة كل تقرير أرسلته من هذا الجوال. الحالة تُحدَّث من الإدارة.</p>
+    <div id="repDraft"></div>
+    <h3>تقارير هذا الجوال</h3>
+    <div id="repMine"></div>
+    <div class="btns"><button class="ghost" id="btnRepRefresh" type="button">🔄 تحديث الحالات</button></div>
+    <h3>بحث في جميع المخالفات</h3>
+    <p class="hint">اكتب اسم المدرسة أو رقمها الوزاري أو اسم المهندس. يحتاج إنترنت.</p>
+    <div class="searchrow"><input id="repQ" autocomplete="off" placeholder="مثال: محمد بن سعود"><button class="primary" id="btnRepSearch" type="button">بحث</button></div>
+    <div id="repResults"></div>
+    <div class="msg" id="repMsg"></div>
+  </section>
+
   <!-- الأسئلة المتتابعة -->
   <section class="hidden" id="wizard">
     <div class="progress" id="progress"></div>
@@ -161,8 +193,9 @@
       <div class="suggest" id="schoolSug"></div>
       <div class="row2">
         <div><label for="ministry">الرقم الوزاري</label><input id="ministry" autocomplete="off" placeholder="يقبل الحروف والأرقام"></div>
-        <div><label>القطاع</label><input id="sector" readonly placeholder="يظهر تلقائيًا من القائمة"></div>
+        <div><label>المجموعة</label><input id="sector" readonly placeholder="تظهر تلقائيًا"></div>
       </div>
+      <div class="schoolinfo hidden" id="schoolInfo"></div>
     </div>
 
     <div class="card step" data-step="2">
@@ -305,7 +338,8 @@ function norm(s) {
     .replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
     .toLowerCase()
     .replace(/[^؀-ۿa-z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ').trim();
+    .replace(/\s+/g, ' ').trim()
+    .replace(/(^| )ابن(?= )/g, '$1بن');
 }
 var STOP = { 'مدرسه': 1, 'مدارس': 1 };
 function tokens(s) {
@@ -356,7 +390,9 @@ function autocomplete(input, cfg) {
   var list = input.parentNode.querySelector('.ac-list'), act = -1, results = [];
   function render() {
     var q = input.value.trim();
-    results = q && S.data ? rank(q, cfg.items(), cfg.texts, 7) : [];
+    var pre = q && S.data && cfg.pre ? cfg.pre(q) : null;
+    results = pre ? pre.slice(0, 8).map(function (it) { return { it: it, s: 1 }; })
+      : (q && S.data ? rank(q, cfg.items(), cfg.texts, 8) : []);
     list.innerHTML = '';
     results.forEach(function (r, i) {
       var d = document.createElement('div');
@@ -394,6 +430,7 @@ function enterApp() {
   $('loginCard').classList.add('hidden');
   $('wizard').classList.remove('hidden');
   $('btnLogout').classList.remove('hidden');
+  $('btnReports').classList.remove('hidden');
   $('statusBar').classList.remove('hidden');
   updateNet(); refreshOutbox();
   resumeOrStart();
@@ -402,6 +439,8 @@ function showLogin(msg) {
   $('wizard').classList.add('hidden');
   $('loginCard').classList.remove('hidden');
   $('btnLogout').classList.add('hidden');
+  $('btnReports').classList.add('hidden');
+  $('reportsView').classList.add('hidden');
   showMsg($('loginMsg'), msg || '', msg ? 'err' : '');
 }
 $('btnLogin').addEventListener('click', function () {
@@ -477,7 +516,11 @@ function refreshOutbox() {
 
 function sendItem(it) {
   return api('archive', Object.assign({ token: S.token, sendId: it.sendId, pdfBase64: it.pdfBase64 }, it.meta))
-    .then(function (r) { return DB.outDel(it.sendId).then(function () { return r; }); },
+    .then(function (r) {
+      return DB.outDel(it.sendId)
+        .then(function () { return histUpdate(it.sendId, { state: 'sent', sentAt: Date.now(), path: r.path, fileName: r.fileName, status: r.status || 'تم الإصدار' }); })
+        .then(function () { return r; });
+    },
       function (e) {
         it.lastError = e.network ? 'لا يوجد اتصال' : e.message;
         return DB.outPut(it).then(function () { throw e; });
@@ -540,7 +583,7 @@ function resumeOrStart() {
 function restore(st) {
   S.restoring = true;
   ['engineer', 'school', 'ministry', 'sector', 'vdate', 'vtime', 'vnum', 'cnum', 'notes'].forEach(function (k) { $(k).value = st[k] || ''; });
-  S.selectedSchool = st.selectedSchool || null; S.notesEdited = !!st.notesEdited; S.photos = st.photos || []; S.archivedKey = st.archivedKey || '';
+  S.selectedSchool = st.selectedSchool || null; showSchoolInfo(S.selectedSchool); S.notesEdited = !!st.notesEdited; S.photos = st.photos || []; S.archivedKey = st.archivedKey || '';
   $('vrows').innerHTML = '';
   (st.rows && st.rows.length ? st.rows : [{}]).forEach(function (r) { addRow(r.desc, r.clause); });
   renderThumbs(); invalidatePdf();
@@ -559,7 +602,7 @@ function startReport() {
   S.restoring = true;
   ['engineer', 'school', 'ministry', 'sector', 'vnum', 'cnum', 'notes'].forEach(function (id) { $(id).value = ''; });
   var now = riyadhNow(); $('vdate').value = now.date; $('vtime').value = now.time;
-  S.photos = []; S.notesEdited = false; S.selectedSchool = null; S.archivedKey = '';
+  S.photos = []; S.notesEdited = false; S.selectedSchool = null; S.archivedKey = ''; S.autoContract = ''; showSchoolInfo(null);
   $('vrows').innerHTML = ''; addRow(); renderThumbs(); invalidatePdf();
   showMsg($('outMsg'), ''); $('savedNote').textContent = '';
   S.restoring = false;
@@ -584,19 +627,41 @@ autocomplete($('engineer'), {
 });
 
 /* ---- المدرسة ---- */
+function showSchoolInfo(s) {
+  var box = $('schoolInfo'); box.innerHTML = '';
+  if (!s) return box.classList.add('hidden');
+  [['الحي', s.district], ['المرحلة', s.stage], ['الجنس', s.gender], ['المشرف', s.supervisor], ['رقم العقد', s.contract]].forEach(function (x) {
+    if (!x[1]) return;
+    var d = el('div'); d.appendChild(el('span', null, x[0])); d.appendChild(document.createTextNode(x[1])); box.appendChild(d);
+  });
+  box.classList.toggle('hidden', !box.children.length);
+}
 function setSchool(s) {
+  var prevContract = S.selectedSchool ? S.selectedSchool.contract : '';
   S.selectedSchool = s;
   $('school').value = s.name; $('ministry').value = s.number; $('sector').value = s.sector || '';
+  // رقم العقد من بيانات المبنى (يمكن تعديله)
+  if (s.contract && (!$('cnum').value.trim() || $('cnum').value.trim() === prevContract || $('cnum').value.trim() === S.autoContract)) {
+    $('cnum').value = s.contract; S.autoContract = s.contract;
+  }
+  showSchoolInfo(s);
   suggestBox($('schoolSug')); invalidatePdf(); saveDraftSoon();
 }
 var schoolTexts = function (s) { return [s.name, s.number]; };
 autocomplete($('school'), {
   items: function () { return S.data.schools; },
   texts: schoolTexts,
+  // إذا كتب رقمًا وزاريًا نعرض المدارس التي يحتوي رقمها على ما كُتب فقط
+  pre: function (q) {
+    var nq = norm(q).replace(/\s|-/g, '');
+    if (!/^[a-z]?\d{2,}$/.test(nq)) return null;
+    return S.data.schools.filter(function (s) { return norm(s.number).replace(/\s|-/g, '').indexOf(nq) >= 0; })
+      .sort(function (a, b) { return norm(a.number).length - norm(b.number).length; });
+  },
   label: function (s) { return s.name; },
-  sub: function (s) { return 'الرقم الوزاري: ' + (s.number || '-') + (s.sector ? ' • القطاع: ' + s.sector : ''); },
+  sub: function (s) { return [s.number, s.sector, s.district, s.stage].filter(Boolean).join(' • '); },
   onPick: setSchool,
-  onType: function () { S.selectedSchool = null; $('sector').value = ''; invalidatePdf(); },
+  onType: function () { S.selectedSchool = null; $('sector').value = ''; showSchoolInfo(null); invalidatePdf(); },
   onBlur: function () {
     var v = $('school').value.trim();
     if (!v || S.selectedSchool) return suggestBox($('schoolSug'));
@@ -896,7 +961,12 @@ $('btnArchive').addEventListener('click', function () {
         pdfBase64: b64
       };
       // يُحفظ أولًا في الجوال ثم يُرسل؛ لا يضيع إذا انقطع النت
-      return DB.outPut(item);
+      return DB.outPut(item).then(function () {
+        return histAdd({ sendId: item.sendId, createdAt: item.createdAt, state: 'queued',
+          school: item.meta.schoolName, engineer: item.meta.engineerName, number: item.meta.ministryNumber,
+          date: item.meta.violationDate, time: item.meta.violationTime,
+          desc: item.meta.rows.map(function (r) { return r.desc; }).join(' | ') });
+      });
     })
     .then(function () {
       S.archivedKey = reportKey(); saveDraftSoon(); refreshOutbox();
@@ -915,6 +985,104 @@ $('btnArchive').addEventListener('click', function () {
     })
     .then(function () { busy(false); refreshOutbox(); });
 });
+
+/* ===================== متابعة التقارير ===================== */
+function histAll() { return DB.get('history').then(function (h) { return Array.isArray(h) ? h : []; }); }
+function histAdd(e) { return histAll().then(function (h) { h.unshift(e); return DB.set('history', h.slice(0, 300)); }); }
+function histUpdate(id, patch) {
+  return histAll().then(function (h) {
+    h.forEach(function (e) { if (e.sendId === id) Object.assign(e, patch); });
+    return DB.set('history', h);
+  });
+}
+function badgeFor(state, status) {
+  if (state === 'queued') return ['⏳ بانتظار الإرسال', 'b-wait'];
+  var st = status || 'تم الإصدار';
+  var cls = { 'تم الإصدار': 'b-ok', 'قيد المراجعة': 'b-rev', 'معتمدة': 'b-ok', 'مرسلة للمقاول': 'b-rev', 'تمت المعالجة': 'b-done', 'ملغاة': 'b-x' }[st] || 'b-rev';
+  return ['✅ ' + st, cls];
+}
+function repRow(title, lines, badge, extra) {
+  var d = el('div', 'rep'), info = el('div');
+  info.appendChild(el('b', null, title));
+  lines.filter(Boolean).forEach(function (l) { info.appendChild(el('small', null, l)); });
+  d.appendChild(info);
+  var right = el('div'); right.style.textAlign = 'left';
+  right.appendChild(el('span', 'badge ' + badge[1], badge[0]));
+  if (extra) { right.appendChild(el('br')); right.appendChild(extra); }
+  d.appendChild(right);
+  return d;
+}
+function fmtTs(ms) {
+  if (!ms) return '';
+  try { return new Date(ms).toLocaleString('ar-SA-u-nu-latn-ca-gregory', { timeZone: 'Asia/Riyadh', dateStyle: 'short', timeStyle: 'short' }); } catch (e) { return ''; }
+}
+function renderMine() {
+  return Promise.all([histAll(), DB.outAll().catch(function () { return []; }), DB.get('draft').catch(function () { return null; })]).then(function (res) {
+    var h = res[0], pending = {}, draft = res[2];
+    res[1].forEach(function (o) { pending[o.sendId] = true; });
+    var dBox = $('repDraft'); dBox.innerHTML = '';
+    if (hasContent(draft) && !draft.archivedKey) {
+      var btn = el('button', 'ghost', 'متابعة التعبئة'); btn.type = 'button'; btn.style.marginTop = '6px';
+      btn.addEventListener('click', closeReports);
+      dBox.appendChild(repRow(draft.school || 'تقرير بدون مدرسة', ['لم يُرسل بعد', 'آخر حفظ: ' + fmtTs(draft.savedAt)], ['📝 مسودة', 'b-draft'], btn));
+    }
+    var box = $('repMine'); box.innerHTML = '';
+    if (!h.length) { box.appendChild(el('div', 'empty', 'لا توجد تقارير مرسلة من هذا الجوال بعد.')); return; }
+    h.forEach(function (e) {
+      var state = pending[e.sendId] ? 'queued' : e.state;
+      box.appendChild(repRow(e.school || '-', [
+        'المهندس: ' + (e.engineer || '-') + (e.number ? ' • الرقم الوزاري: ' + e.number : ''),
+        'تاريخ المخالفة: ' + fmtDate(e.date || '') + (e.time ? ' ' + e.time : ''),
+        e.sentAt ? 'وصل المجلد التشاركي: ' + fmtTs(e.sentAt) : 'محفوظ في الجوال ولم يصل بعد',
+        e.note ? 'ملاحظة: ' + e.note : ''
+      ], badgeFor(state, e.status)));
+    });
+  });
+}
+function refreshStatuses() {
+  if (!navigator.onLine) { $('repHint').textContent = 'غير متصل: الحالات المعروضة من آخر تحديث.'; return Promise.resolve(); }
+  return histAll().then(function (h) {
+    var ids = h.filter(function (e) { return e.state === 'sent'; }).map(function (e) { return e.sendId; });
+    if (!ids.length) return;
+    return api('track', { token: S.token, sendIds: ids }).then(function (r) {
+      var map = {}; r.items.forEach(function (it) { map[it.sendId] = it; });
+      h.forEach(function (e) { var it = map[e.sendId]; if (it) { e.status = it.status; e.note = it.note; } });
+      $('repHint').textContent = 'آخر تحديث للحالات: ' + fmtTs(Date.now());
+      return DB.set('history', h);
+    });
+  }).then(renderMine).catch(function (e) {
+    if (e.code === 'AUTH') { lsSet('lsv_session', null); showLogin(e.message); }
+    else showMsg($('repMsg'), 'تعذر تحديث الحالات: ' + e.message, 'err');
+  });
+}
+function openReports() {
+  $('wizard').classList.add('hidden'); $('reportsView').classList.remove('hidden');
+  showMsg($('repMsg'), ''); window.scrollTo(0, 0);
+  clearTimeout(draftTimer);
+  saveDraft().catch(function () {}).then(renderMine).then(refreshStatuses);
+}
+function closeReports() { $('reportsView').classList.add('hidden'); $('wizard').classList.remove('hidden'); }
+$('btnReports').addEventListener('click', function () { $('reportsView').classList.contains('hidden') ? openReports() : closeReports(); });
+$('btnBackToForm').addEventListener('click', closeReports);
+$('btnRepRefresh').addEventListener('click', function () { showMsg($('repMsg'), ''); refreshStatuses(); });
+$('btnRepSearch').addEventListener('click', function () {
+  var q = $('repQ').value.trim(), box = $('repResults');
+  if (q.length < 2) return showMsg($('repMsg'), 'اكتب حرفين على الأقل.', 'err');
+  showMsg($('repMsg'), 'جاري البحث...', 'info'); box.innerHTML = '';
+  api('track', { token: S.token, q: q }).then(function (r) {
+    showMsg($('repMsg'), '');
+    if (!r.items.length) return box.appendChild(el('div', 'empty', 'لا توجد مخالفات مسجلة بهذا البحث.'));
+    r.items.forEach(function (it) {
+      box.appendChild(repRow(it.school, [
+        'المهندس: ' + it.engineer + (it.number ? ' • الرقم الوزاري: ' + it.number : ''),
+        'تاريخ المخالفة: ' + fmtDate(it.date) + (it.time ? ' ' + it.time : ''),
+        it.desc ? 'الوصف: ' + it.desc : '',
+        it.note ? 'ملاحظة: ' + it.note : ''
+      ], badgeFor('sent', it.status)));
+    });
+  }).catch(function (e) { showMsg($('repMsg'), e.network ? 'البحث يحتاج اتصالًا بالإنترنت.' : e.message, 'err'); });
+});
+$('repQ').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('btnRepSearch').click(); });
 
 /* ===================== التشغيل ===================== */
 if ('serviceWorker' in navigator) {
