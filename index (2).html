@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مرصود</title>
+<meta name="theme-color" content="#c8102e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مرصود">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts.css">
+<script src="config.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<style>
+
+  :root{--red:#c8102e;--teal:#1aa6a6;--teal-d:#127c7c;--ink:#1d2733;--muted:#6b7785;--line:#d9e0e6;--bg:#f3f6f8;--ok:#1e8e3e;--err:#c62828}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Tajawal',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px}
+  .app{max-width:760px;margin:0 auto;padding:16px}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .brand{font-weight:800;color:var(--red);font-size:26px;line-height:1.1}
+  .brand small{display:block;color:var(--muted);font-weight:500;font-size:12px;letter-spacing:0}
+  .card{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.06);padding:18px;margin-bottom:14px}
+  h2{margin:0 0 6px;font-size:19px}
+  .hint{color:var(--muted);font-size:14px;margin:0 0 14px}
+  label{display:block;font-weight:700;margin:12px 0 6px}
+  input,textarea,select{width:100%;font:inherit;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+  input:focus,textarea:focus{outline:2px solid var(--teal);border-color:var(--teal)}
+  textarea{min-height:90px;resize:vertical}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btns{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 18px;cursor:pointer}
+  .primary{background:var(--teal);color:#fff;flex:1}
+  .primary:disabled{opacity:.5;cursor:default}
+  .ghost{background:#e9eef2;color:var(--ink)}
+  .danger{background:#fdecec;color:var(--err)}
+  .progress{display:flex;gap:4px;margin-bottom:14px}
+  .progress span{flex:1;height:6px;border-radius:3px;background:#dde4ea}
+  .progress span.on{background:var(--teal)}
+  .msg{padding:10px 12px;border-radius:10px;margin-top:12px;font-size:15px;display:none}
+  .msg.show{display:block}
+  .msg.err{background:#fdecec;color:var(--err)}
+  .msg.ok{background:#e6f4ea;color:var(--ok)}
+  .msg.info{background:#e8f4f8;color:#0b5e75}
+  .ac{position:relative}
+  .ac-list{position:absolute;inset-inline:0;top:100%;z-index:20;background:#fff;border:1px solid var(--line);border-radius:10px;margin-top:4px;box-shadow:0 6px 18px rgba(0,0,0,.1);max-height:270px;overflow:auto;display:none}
+  .ac-list.show{display:block}
+  .ac-item{padding:10px 12px;cursor:pointer;border-bottom:1px solid #f0f3f5}
+  .ac-item:last-child{border-bottom:0}
+  .ac-item:hover,.ac-item.act{background:#e8f6f6}
+  .ac-item small{display:block;color:var(--muted);font-size:13px}
+  .suggest{margin-top:8px;font-size:14px;color:#0b5e75;display:none}
+  .suggest.show{display:block}
+  .suggest button{padding:4px 10px;margin-inline-start:6px;background:#e8f6f6;color:var(--teal-d)}
+  .chip{display:inline-block;background:#eef3f6;border-radius:8px;padding:4px 10px;margin:6px 0 0 6px;font-size:14px}
+  .vrow{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;position:relative}
+  .vrow .del{position:absolute;left:10px;top:8px;padding:4px 10px;font-size:13px}
+  .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:12px}
+  .thumb{position:relative;border-radius:8px;overflow:hidden;background:#eee;aspect-ratio:1}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb button{position:absolute;top:4px;left:4px;padding:2px 8px;font-size:13px;background:rgba(0,0,0,.6);color:#fff}
+  .filebtn{display:block;text-align:center;border:2px dashed var(--teal);color:var(--teal-d);padding:18px;border-radius:12px;font-weight:700;cursor:pointer}
+  .filebtn input{display:none}
+  .hidden{display:none!important}
+  /* معاينة الصفحات */
+  #previewWrap{overflow:hidden}
+  #pages{transform-origin:top right}
+  .pdf-busy{opacity:.6;pointer-events:none}
+  img.pv{width:100%;display:block;margin:0 0 12px;box-shadow:0 1px 6px rgba(0,0,0,.18);background:#fff}
+
+  /* ======= نموذج A4 (794×1123 بكسل) ======= */
+  .page{width:794px;height:1123px;background:#fff;padding:38px 42px;position:relative;margin:0 0 14px;box-shadow:0 1px 6px rgba(0,0,0,.15);font-family:'Tajawal',Tahoma,Arial,sans-serif;color:#111;overflow:hidden;display:flex;flex-direction:column}
+  .p-head{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--red);padding-bottom:10px}
+  .p-logo{height:58px;display:flex;align-items:center}
+  .p-logo img{height:58px;width:auto}
+  .p-logo .txt{direction:ltr;color:var(--red);font-weight:800;font-size:26px;letter-spacing:1px;line-height:1}
+  .p-logo .txt small{display:block;font-size:11px;letter-spacing:3px;font-weight:700}
+  .p-title{font-size:30px;font-weight:800;color:#111}
+  .p-bar{background:var(--teal);color:#fff;font-weight:700;font-size:17px;padding:8px 14px;margin-top:12px;border-radius:4px;text-align:center}
+  .p-meta{display:flex;justify-content:space-between;margin:12px 0 4px;font-size:16px}
+  .p-meta b{display:inline-block;min-width:120px;border-bottom:1px dotted #777;padding:0 6px;font-weight:700}
+  table.p-t{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}
+  table.p-t th,table.p-t td{border:1px solid #555;padding:7px 9px;vertical-align:middle;text-align:right}
+  table.p-t th{background:#e6f5f5;font-weight:700;white-space:nowrap}
+  table.p-t.obs th{background:var(--teal);color:#fff;text-align:center}
+  table.p-t.obs td.c{text-align:center;width:44px}
+  table.p-t.obs td.cl{width:190px}
+  table.p-t.obs td{height:40px;line-height:1.6}
+  .p-sec{font-weight:800;font-size:16px;margin-top:16px;color:var(--teal-d)}
+  .p-notes{border:1px solid #555;min-height:110px;padding:10px 12px;margin-top:6px;line-height:1.8;font-size:15px;white-space:pre-wrap}
+  .p-sign{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:auto;padding-top:20px;font-size:15px}
+  .p-sign div{border-top:1px solid #555;padding-top:8px;text-align:center;min-height:70px}
+  .p-sign span{display:block;font-weight:700;margin-bottom:8px}
+  .p-foot{position:absolute;bottom:14px;left:42px;font-size:11px;color:#888;direction:ltr}
+  .p-photos{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:12px;margin-top:14px;min-height:0}
+  .p-photos.n1{grid-template-columns:1fr;grid-template-rows:1fr}
+  .p-photos.n2{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+  .p-ph{border:1px solid #bbb;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:0;min-width:0;padding:4px;background:#fafafa}
+  .p-ph img{max-width:100%;max-height:100%;width:auto;height:auto;display:block}
+
+  body{padding-bottom:env(safe-area-inset-bottom)}
+  .topbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.topbtns button{padding:8px 12px;font-size:14px}
+  .status{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;margin-bottom:12px}
+  .pill{border-radius:20px;padding:5px 12px;background:#e9eef2}
+  .pill.on{background:#e6f4ea;color:var(--ok)}
+  .pill.off{background:#fdecec;color:var(--err)}
+  .pill.wait{background:#fff4e0;color:#8a5a00}
+  .pill button{padding:2px 10px;margin-inline-start:6px;font-size:13px;background:#fff;color:inherit}
+  .pending{font-size:14px}
+  .pending div{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #f0f3f5;padding:8px 0}
+  .pending button{padding:4px 10px;font-size:13px}
+  .tip{background:#e8f4f8;color:#0b5e75;border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+  .saved{font-size:13px;color:var(--muted);margin-top:8px;min-height:18px}
+  .rep{border-top:1px solid #eef2f5;padding:12px 0;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .rep:first-of-type{border-top:0}
+  .rep b{display:block;font-size:15px}
+  .rep small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+  .badge{white-space:nowrap;border-radius:20px;padding:4px 10px;font-size:13px;font-weight:700;background:#eef3f6;color:#334;display:inline-block}
+  .b-wait{background:#fff4e0;color:#8a5a00}.b-ok{background:#e6f4ea;color:var(--ok)}.b-rev{background:#e8f0fe;color:#1a56b0}
+  .b-done{background:#e0f5f5;color:var(--teal-d)}.b-x{background:#fdecec;color:var(--err)}.b-draft{background:#f1eefb;color:#5b3fa8}
+  .searchrow{display:flex;gap:8px}.searchrow input{flex:1}.searchrow button{white-space:nowrap;flex:0}
+  h3{font-size:16px;margin:16px 0 4px}
+  .empty{color:var(--muted);font-size:14px;padding:8px 0}
+  .schoolinfo{margin-top:12px;background:#f3faf9;border:1px solid #d3eeec;border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:14px}
+  .schoolinfo div span{display:block;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">مرصود<small>إصدار مخالفات المقاول - LAND STERLING</small></div>
+    <div class="topbtns">
+      <button class="ghost hidden" id="btnInstall" type="button">تثبيت التطبيق</button>
+      <button class="ghost hidden" id="btnReports" type="button">📋 تقاريري</button>
+      <button class="ghost hidden" id="btnLogout" type="button">خروج</button>
+    </div>
+  </header>
+
+  <div class="tip hidden" id="iosTip">للعمل بدون إنترنت على iPhone: اضغط زر المشاركة ⬆️ في Safari ثم <b>Add to Home Screen</b> وافتح الموقع من الأيقونة.</div>
+
+  <div class="status hidden" id="statusBar">
+    <span class="pill" id="netPill"></span>
+    <span class="pill wait hidden" id="outPill"></span>
+  </div>
+  <div class="card pending hidden" id="pendingList"></div>
+
+  <!-- تسجيل الدخول -->
+  <section class="card hidden" id="loginCard">
+    <h2>الدخول</h2>
+    <p class="hint">أدخل كلمة المرور الخاصة بالموقع. أول دخول يحتاج إنترنت، وبعدها يعمل الموقع بدون إنترنت لمدة 30 يومًا.</p>
+    <input type="password" id="pw" autocomplete="current-password" placeholder="كلمة المرور">
+    <div class="btns"><button class="primary" id="btnLogin" type="button">دخول</button></div>
+    <div class="msg" id="loginMsg"></div>
+  </section>
+
+  <!-- متابعة التقارير -->
+  <section class="card hidden" id="reportsView">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <h2>متابعة المخالفات</h2>
+      <button class="ghost" id="btnBackToForm" type="button">رجوع للتقرير</button>
+    </div>
+    <p class="hint" id="repHint">حالة كل تقرير أرسلته من هذا الجوال. الحالة تُحدَّث من الإدارة.</p>
+    <div id="repDraft"></div>
+    <h3>تقارير هذا الجوال</h3>
+    <div id="repMine"></div>
+    <div class="btns"><button class="ghost" id="btnRepRefresh" type="button">🔄 تحديث الحالات</button></div>
+    <h3>بحث في جميع المخالفات</h3>
+    <p class="hint">اكتب ترميز المخالفة أو اسم المدرسة أو رقمها الوزاري أو اسم المهندس. يحتاج إنترنت.</p>
+    <div class="searchrow"><input id="repQ" autocomplete="off" placeholder="مثال: JEDVI_000123 أو محمد بن سعود"><button class="primary" id="btnRepSearch" type="button">بحث</button></div>
+    <div id="repResults"></div>
+    <div class="msg" id="repMsg"></div>
+  </section>
+
+  <!-- الأسئلة المتتابعة -->
+  <section class="hidden" id="wizard">
+    <div class="progress" id="progress"></div>
+
+    <div class="card step" data-step="0">
+      <h2>اسم المهندس الاستشاري</h2>
+      <p class="hint">ابدأ بالكتابة واختر من القائمة. إذا كتبت الاسم بشكل مختلف سيقترح الموقع أقرب اسم.</p>
+      <div class="ac"><input id="engineer" autocomplete="off" placeholder="مثال: خالد محمد"><div class="ac-list"></div></div>
+      <div class="suggest" id="engineerSug"></div>
+    </div>
+
+    <div class="card step" data-step="1">
+      <h2>المدرسة</h2>
+      <p class="hint">اكتب اسم المدرسة أو رقمها الوزاري واختر من القائمة.</p>
+      <div class="ac"><input id="school" autocomplete="off" placeholder="مثال: مدرسة الأفق التجريبية أو 32323"><div class="ac-list"></div></div>
+      <div class="suggest" id="schoolSug"></div>
+      <div class="row2">
+        <div><label for="ministry">الرقم الوزاري</label><input id="ministry" autocomplete="off" placeholder="يقبل الحروف والأرقام"></div>
+        <div><label>المجموعة</label><input id="sector" readonly placeholder="تظهر تلقائيًا"></div>
+      </div>
+      <div class="schoolinfo hidden" id="schoolInfo"></div>
+    </div>
+
+    <div class="card step" data-step="2">
+      <h2>التاريخ والوقت</h2>
+      <p class="hint">القيمة الافتراضية هي وقت بدء التقرير بتوقيت السعودية ويمكن تعديلها.</p>
+      <div class="row2">
+        <div><label for="vdate">التاريخ</label><input type="date" id="vdate"></div>
+        <div><label for="vtime">الوقت</label><input type="time" id="vtime"></div>
+      </div>
+      <div class="row2">
+        <div><label for="vnum">ترميز المخالفة</label><input id="vnum" readonly placeholder="يُحدَّد تلقائيًا عند المعاينة"></div>
+        <div><label for="cnum">رقم العقد (اختياري)</label><input id="cnum" autocomplete="off"></div>
+      </div>
+    </div>
+
+    <div class="card step" data-step="3">
+      <h2>المخالفات المرصودة</h2>
+      <p class="hint">اكتب وصفًا مختصرًا ورسميًا واختر بند المخالفة بالعقد. يمكنك إضافة مخالفة أخرى في سطر منفصل.</p>
+      <div id="vrows"></div>
+      <div class="btns"><button class="ghost" id="btnAddRow" type="button">+ إضافة مخالفة أخرى</button></div>
+    </div>
+
+    <div class="card step" data-step="4">
+      <h2>الملاحظات العامة</h2>
+      <p class="hint">تم توليدها من وصف المخالفة. يمكنك تعديلها.</p>
+      <textarea id="notes"></textarea>
+      <div class="btns"><button class="ghost" id="btnRegen" type="button">إعادة توليد الملاحظات</button></div>
+    </div>
+
+    <div class="card step" data-step="5">
+      <h2>الصور</h2>
+      <p class="hint">حتى 40 صورة. يتم تصغيرها داخل جهازك فقط (أكبر بعد 1800 بكسل) دون تغيير محتواها.</p>
+      <label class="filebtn">📷 إضافة صور<input type="file" id="photos" accept="image/*" multiple></label>
+      <div class="msg" id="photoMsg"></div>
+      <div class="thumbs" id="thumbs"></div>
+    </div>
+
+    <div class="card step" data-step="6">
+      <h2>المعاينة والإصدار</h2>
+      <p class="hint">راجع التقرير. إذا احتجت تعديلًا ارجع للخطوة المطلوبة.</p>
+      <div class="btns">
+        <button class="primary" id="btnSave" type="button">⬇️ حفظ PDF في الجهاز</button>
+        <button class="primary" id="btnArchive" type="button">☁️ إرسال نسخة إلى المجلد التشاركي</button>
+      </div>
+      <div class="msg" id="outMsg"></div>
+      <div id="previewWrap" style="margin-top:14px"><div id="pages"></div></div>
+    </div>
+
+    <div class="btns" id="nav">
+      <button class="ghost" id="btnBack" type="button">رجوع</button>
+      <button class="primary" id="btnNext" type="button">التالي</button>
+    </div>
+    <div class="saved" id="savedNote"></div>
+    <div class="msg" id="stepMsg"></div>
+  </section>
+</div>
+
+<script>
+/* ===================== الإعدادات والحالة ===================== */
+var CFG = window.APP_CONFIG || {};
+var S = {
+  token: '', tokenExp: 0, data: null, step: 0, steps: 7,
+  photos: [], notesEdited: false, selectedSchool: null,
+  pdfBlob: null, pdfB64: '', pdfKey: '', archivedKey: '', flushing: false, restoring: false
+};
+var MAX_PHOTOS = 40, MAX_DIM = 1800;
+var $ = function (id) { return document.getElementById(id); };
+
+function showMsg(el, text, type) {
+  el.textContent = text || '';
+  el.className = 'msg' + (text ? ' show ' + (type || 'info') : '');
+}
+function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+function lsSet(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function uuid() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  var a = new Uint8Array(16); crypto.getRandomValues(a);
+  return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('').replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/, '$1-$2-$3-$4-$5');
+}
+
+/* ===================== التخزين في الجوال (IndexedDB) ===================== */
+var DB = (function () {
+  var dbp = null;
+  function open() {
+    if (!dbp) dbp = new Promise(function (res, rej) {
+      var r = indexedDB.open('lsv', 1);
+      r.onupgradeneeded = function () { var db = r.result; db.createObjectStore('kv'); db.createObjectStore('outbox', { keyPath: 'sendId' }); };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+    return dbp;
+  }
+  function tx(store, mode, fn) {
+    return open().then(function (db) {
+      return new Promise(function (res, rej) {
+        var t = db.transaction(store, mode), rq = fn(t.objectStore(store)), out;
+        if (rq) rq.onsuccess = function () { out = rq.result; };
+        t.oncomplete = function () { res(out); };
+        t.onerror = t.onabort = function () { rej(t.error || new Error('تعذر الحفظ في الجوال')); };
+      });
+    });
+  }
+  return {
+    get: function (k) { return tx('kv', 'readonly', function (s) { return s.get(k); }); },
+    set: function (k, v) { return tx('kv', 'readwrite', function (s) { return s.put(v, k); }); },
+    del: function (k) { return tx('kv', 'readwrite', function (s) { return s.delete(k); }); },
+    outAll: function () { return tx('outbox', 'readonly', function (s) { return s.getAll(); }); },
+    outPut: function (v) { return tx('outbox', 'readwrite', function (s) { return s.put(v); }); },
+    outDel: function (k) { return tx('outbox', 'readwrite', function (s) { return s.delete(k); }); }
+  };
+})();
+
+/* ===================== الاتصال بالخادم ===================== */
+function api(action, body) {
+  if (!CFG.API_URL) return Promise.reject(Object.assign(new Error('لم يتم ضبط رابط الخادم في config.js'), { server: true }));
+  if (!navigator.onLine) return Promise.reject(Object.assign(new Error('لا يوجد اتصال بالإنترنت'), { network: true }));
+  var ctrl = window.AbortController ? new AbortController() : null;
+  var timer = setTimeout(function () { ctrl && ctrl.abort(); }, 120000);
+  return fetch(CFG.API_URL, {
+    method: 'POST', redirect: 'follow', signal: ctrl && ctrl.signal,
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(Object.assign({ action: action }, body || {}))
+  }).then(function (r) {
+    return r.text().then(function (t) {
+      var j; try { j = JSON.parse(t); } catch (e) { throw Object.assign(new Error('رد غير متوقع من الخادم (' + r.status + ')'), { server: true }); }
+      if (!j.ok) throw Object.assign(new Error(j.error || 'خطأ من الخادم'), { server: true, code: j.code });
+      return j;
+    });
+  }, function () {
+    throw Object.assign(new Error('تعذر الاتصال بالخادم'), { network: true });
+  }).then(function (j) { clearTimeout(timer); return j; }, function (e) { clearTimeout(timer); throw e; });
+}
+
+/* ===================== التطابق التقريبي للعربية ===================== */
+function norm(s) {
+  return String(s || '')
+    .replace(/[ً-ٰٟـ]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+    .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+    .toLowerCase()
+    .replace(/[^؀-ۿa-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ').trim()
+    .replace(/(^| )ابن(?= )/g, '$1بن');
+}
+var STOP = { 'مدرسه': 1, 'مدارس': 1 };
+function tokens(s) {
+  return norm(s).split(' ').filter(function (t) { return t && !STOP[t]; })
+    .map(function (t) { return t.length > 3 ? t.replace(/^(وال|بال|ال)/, '') : t; });
+}
+function lev(a, b) {
+  if (a === b) return 0;
+  var m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+  var prev = [], cur, i, j;
+  for (j = 0; j <= n; j++) prev[j] = j;
+  for (i = 1; i <= m; i++) {
+    cur = [i];
+    for (j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+function sim(a, b) { var L = Math.max(a.length, b.length); return L ? 1 - lev(a, b) / L : 1; }
+function score(q, text) {
+  var nq = norm(q), nt = norm(text);
+  if (!nq) return 0;
+  if (nt === nq) return 1;
+  if (nt.indexOf(nq) >= 0) return 0.92 + 0.05 * (nq.length / nt.length);
+  var qt = tokens(q), tt = tokens(text);
+  if (!qt.length || !tt.length) return sim(nq, nt) * 0.8;
+  var tot = 0;
+  qt.forEach(function (a) {
+    var best = 0;
+    tt.forEach(function (b) {
+      var v = sim(a, b);
+      if (b.indexOf(a) === 0 && a.length >= 2) v = Math.max(v, 0.85);
+      if (v > best) best = v;
+    });
+    tot += best;
+  });
+  return Math.max((tot / qt.length) * 0.9, sim(nq, nt) * 0.85);
+}
+function rank(q, items, getText, limit) {
+  return items.map(function (it) { return { it: it, s: getText(it).reduce(function (m, t) { return Math.max(m, score(q, t)); }, 0) }; })
+    .filter(function (x) { return x.s >= 0.5; })
+    .sort(function (a, b) { return b.s - a.s; })
+    .slice(0, limit || 6);
+}
+
+/* ===================== حقل الاقتراحات ===================== */
+function autocomplete(input, cfg) {
+  var list = input.parentNode.querySelector('.ac-list'), act = -1, results = [];
+  function render() {
+    var q = input.value.trim();
+    var pre = q && S.data && cfg.pre ? cfg.pre(q) : null;
+    results = pre ? pre.slice(0, 8).map(function (it) { return { it: it, s: 1 }; })
+      : (q && S.data ? rank(q, cfg.items(), cfg.texts, 8) : (cfg.all && S.data ? cfg.items().slice(0, 20).map(function (it) { return { it: it, s: 1 }; }) : []));
+    list.innerHTML = '';
+    results.forEach(function (r, i) {
+      var d = document.createElement('div');
+      d.className = 'ac-item' + (i === act ? ' act' : '');
+      d.textContent = cfg.label(r.it);
+      if (cfg.sub) { var sm = document.createElement('small'); sm.textContent = cfg.sub(r.it); d.appendChild(sm); }
+      d.addEventListener('mousedown', function (e) { e.preventDefault(); pick(r.it); });
+      list.appendChild(d);
+    });
+    // إذا كان المكتوب مطابقًا تمامًا لأول اقتراح لا داعي لإظهار القائمة
+    if (results.length && q && cfg.label(results[0].it) === q) results = [];
+    if (!results.length) list.innerHTML = '';
+    list.classList.toggle('show', results.length > 0);
+  }
+  function pick(it) { cfg.onPick(it); list.classList.remove('show'); act = -1; saveDraftSoon(); }
+  input.addEventListener('input', function () { act = -1; cfg.onType && cfg.onType(); render(); });
+  input.addEventListener('focus', render);
+  input.addEventListener('blur', function () { setTimeout(function () { list.classList.remove('show'); cfg.onBlur && cfg.onBlur(); }, 120); });
+  input.addEventListener('keydown', function (e) {
+    if (!results.length) return;
+    if (e.key === 'ArrowDown') { act = Math.min(act + 1, results.length - 1); render(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { act = Math.max(act - 1, 0); render(); e.preventDefault(); }
+    else if (e.key === 'Enter' && act >= 0) { pick(results[act].it); e.preventDefault(); }
+  });
+}
+function suggestBox(box, text, onYes) {
+  box.innerHTML = '';
+  if (!text) { box.classList.remove('show'); return; }
+  box.appendChild(document.createTextNode('هل تقصد: ' + text + '؟'));
+  var b = document.createElement('button'); b.type = 'button'; b.textContent = 'نعم';
+  b.addEventListener('mousedown', function (e) { e.preventDefault(); onYes(); box.classList.remove('show'); saveDraftSoon(); });
+  box.appendChild(b);
+  box.classList.add('show');
+}
+
+/* ===================== الدخول والجلسة ===================== */
+function enterApp() {
+  $('loginCard').classList.add('hidden');
+  $('wizard').classList.remove('hidden');
+  $('btnLogout').classList.remove('hidden');
+  $('btnReports').classList.remove('hidden');
+  $('statusBar').classList.remove('hidden');
+  updateNet(); refreshOutbox(); topUpCodes();
+  resumeOrStart();
+}
+function showLogin(msg) {
+  $('wizard').classList.add('hidden');
+  $('loginCard').classList.remove('hidden');
+  $('btnLogout').classList.add('hidden');
+  $('btnReports').classList.add('hidden');
+  $('reportsView').classList.add('hidden');
+  showMsg($('loginMsg'), msg || '', msg ? 'err' : '');
+}
+$('btnLogin').addEventListener('click', function () {
+  var pw = $('pw').value; if (!pw) return;
+  $('btnLogin').disabled = true; showMsg($('loginMsg'), 'جاري التحقق...', 'info');
+  api('login', { password: pw }).then(function (r) {
+    S.token = r.token; S.tokenExp = r.tokenExp; S.data = r.data;
+    lsSet('lsv_session', { token: r.token, exp: r.tokenExp });
+    return DB.set('data', r.data).catch(function () {});
+  }).then(function () {
+    $('pw').value = ''; showMsg($('loginMsg'), ''); enterApp();
+  }).catch(function (e) {
+    showMsg($('loginMsg'), e.network ? 'أول دخول يحتاج اتصالًا بالإنترنت. ' + e.message : e.message, 'err');
+  }).then(function () { $('btnLogin').disabled = false; });
+});
+$('pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('btnLogin').click(); });
+$('btnLogout').addEventListener('click', function () {
+  if (!confirm('تسجيل الخروج؟ المسودة والتقارير غير المرسلة تبقى محفوظة في الجوال.')) return;
+  lsSet('lsv_session', null); S.token = ''; showLogin();
+});
+
+function boot() {
+  var sess = lsGet('lsv_session');
+  if (!sess || !sess.token || sess.exp < Date.now()) return showLogin(sess ? 'انتهت الجلسة. سجّل الدخول مرة أخرى.' : '');
+  S.token = sess.token; S.tokenExp = sess.exp;
+  DB.get('data').then(function (d) {
+    if (!d) return showLogin();
+    S.data = d; enterApp();
+    // تحديث القوائم في الخلفية عند وجود إنترنت
+    if (navigator.onLine) api('data', { token: S.token }).then(function (r) {
+      S.data = r.data; DB.set('data', r.data);
+    }).catch(function (e) { if (e.code === 'AUTH') { lsSet('lsv_session', null); showLogin(e.message); } });
+  }).catch(function () { showLogin('تعذر فتح التخزين في الجوال. جرّب متصفحًا آخر.'); });
+}
+
+/* ===================== حالة الاتصال والتقارير المعلقة ===================== */
+function updateNet() {
+  var p = $('netPill');
+  if (navigator.onLine) { p.className = 'pill on'; p.textContent = '🟢 متصل'; }
+  else { p.className = 'pill off'; p.textContent = '🔴 غير متصل - تابع العمل وسيُحفظ في الجوال'; }
+}
+window.addEventListener('online', function () { updateNet(); flushOutbox(); topUpCodes(); });
+window.addEventListener('offline', updateNet);
+
+function refreshOutbox() {
+  return DB.outAll().then(function (items) {
+    var pill = $('outPill'), list = $('pendingList');
+    items.sort(function (a, b) { return a.createdAt - b.createdAt; });
+    if (!items.length) { pill.classList.add('hidden'); list.classList.add('hidden'); return items; }
+    pill.classList.remove('hidden');
+    pill.innerHTML = '';
+    pill.appendChild(document.createTextNode('⏳ بانتظار الإرسال: ' + items.length));
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = S.flushing ? 'جاري الإرسال...' : 'إرسال الآن';
+    b.disabled = S.flushing; b.addEventListener('click', function () { flushOutbox(true); });
+    pill.appendChild(b);
+    var t = document.createElement('button'); t.type = 'button'; t.textContent = 'التفاصيل';
+    t.addEventListener('click', function () { list.classList.toggle('hidden'); });
+    pill.appendChild(t);
+    list.innerHTML = '<b>تقارير محفوظة في الجوال ولم تصل بعد إلى المجلد التشاركي</b>';
+    items.forEach(function (it) {
+      var row = document.createElement('div');
+      var info = document.createElement('span');
+      info.textContent = it.title + (it.lastError ? ' — ' + it.lastError : '');
+      var del = document.createElement('button'); del.type = 'button'; del.className = 'danger'; del.textContent = 'حذف';
+      del.addEventListener('click', function () {
+        if (confirm('حذف هذا التقرير من قائمة الانتظار؟ لن يُرسل إلى المجلد التشاركي.')) DB.outDel(it.sendId).then(refreshOutbox);
+      });
+      row.appendChild(info); row.appendChild(del); list.appendChild(row);
+    });
+    return items;
+  }).catch(function () { return []; });
+}
+
+function sendItem(it) {
+  return api('archive', Object.assign({ token: S.token, sendId: it.sendId, pdfBase64: it.pdfBase64 }, it.meta))
+    .then(function (r) {
+      return DB.outDel(it.sendId)
+        .then(function () { return histUpdate(it.sendId, { state: 'sent', sentAt: Date.now(), path: r.path, fileName: r.fileName, status: r.status || 'تم الإصدار' }); })
+        .then(function () { return r; });
+    },
+      function (e) {
+        it.lastError = e.network ? 'لا يوجد اتصال' : e.message;
+        return DB.outPut(it).then(function () { throw e; });
+      });
+}
+
+function flushOutbox(manual) {
+  if (S.flushing || !S.token) return Promise.resolve();
+  if (!navigator.onLine) { if (manual) alert('لا يوجد اتصال بالإنترنت الآن.'); return Promise.resolve(); }
+  S.flushing = true;
+  var sent = 0, failed = null;
+  return DB.outAll().then(function (items) {
+    items.sort(function (a, b) { return a.createdAt - b.createdAt; });
+    return items.reduce(function (chain, it) {
+      return chain.then(function () {
+        if (failed && (failed.network || failed.code === 'AUTH')) return;
+        return sendItem(it).then(function () { sent++; }, function (e) { failed = e; });
+      });
+    }, Promise.resolve());
+  }).then(function () {
+    S.flushing = false; refreshOutbox();
+    if (failed && failed.code === 'AUTH') { lsSet('lsv_session', null); showLogin('انتهت الجلسة. سجّل الدخول لإرسال التقارير المعلقة.'); }
+    else if (manual && failed) alert('تعذر إرسال بعض التقارير: ' + failed.message);
+    else if (manual && sent) alert('تم إرسال ' + sent + ' تقرير إلى المجلد التشاركي.');
+  });
+}
+setInterval(function () { if (navigator.onLine && S.token) flushOutbox(); }, 90000);
+
+/* ===================== المسودة ===================== */
+var draftTimer = null;
+function saveDraftSoon() {
+  if (S.restoring || !S.data) return;
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(saveDraft, 500);
+}
+function saveDraft() {
+  var st = {
+    v: 1, savedAt: Date.now(), step: S.step,
+    engineer: $('engineer').value, school: $('school').value, ministry: $('ministry').value, sector: $('sector').value,
+    selectedSchool: S.selectedSchool, vdate: $('vdate').value, vtime: $('vtime').value, vnum: $('vnum').value, cnum: $('cnum').value,
+    rows: rawRows(), notes: $('notes').value, notesEdited: S.notesEdited, photos: S.photos, archivedKey: S.archivedKey
+  };
+  return DB.set('draft', st).then(function () {
+    var d = new Date(st.savedAt);
+    $('savedNote').textContent = '✓ المسودة محفوظة في الجوال ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  }, function () { $('savedNote').textContent = '⚠️ تعذر حفظ المسودة (مساحة الجوال؟)'; });
+}
+function hasContent(st) {
+  return st && (st.engineer || st.school || (st.rows || []).some(function (r) { return r.desc; }) || (st.photos || []).length);
+}
+function resumeOrStart() {
+  DB.get('draft').then(function (st) {
+    if (hasContent(st)) {
+      var when = new Date(st.savedAt).toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short' });
+      if (confirm('يوجد تقرير غير مكتمل محفوظ في الجوال (' + (st.school || 'بدون مدرسة') + ' - ' + when + '). استكماله؟')) return restore(st);
+    }
+    startReport();
+  }, function () { startReport(); });
+}
+function restore(st) {
+  S.restoring = true;
+  ['engineer', 'school', 'ministry', 'sector', 'vdate', 'vtime', 'vnum', 'cnum', 'notes'].forEach(function (k) { $(k).value = st[k] || ''; });
+  S.selectedSchool = st.selectedSchool || null; showSchoolInfo(S.selectedSchool); S.notesEdited = !!st.notesEdited; S.photos = st.photos || []; S.archivedKey = st.archivedKey || '';
+  $('vrows').innerHTML = '';
+  (st.rows && st.rows.length ? st.rows : [{}]).forEach(function (r) { addRow(r.desc, r.clause); });
+  renderThumbs(); invalidatePdf();
+  S.restoring = false;
+  goStep(Math.min(st.step || 0, S.steps - 1));
+}
+
+/* ===================== التقرير ===================== */
+function riyadhNow() {
+  var p = {};
+  new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+  return { date: p.year + '-' + p.month + '-' + p.day, time: (p.hour === '24' ? '00' : p.hour) + ':' + p.minute };
+}
+function startReport() {
+  S.restoring = true;
+  ['engineer', 'school', 'ministry', 'sector', 'vnum', 'cnum', 'notes'].forEach(function (id) { $(id).value = ''; });
+  var now = riyadhNow(); $('vdate').value = now.date; $('vtime').value = now.time;
+  S.photos = []; S.notesEdited = false; S.selectedSchool = null; S.archivedKey = ''; S.autoContract = ''; showSchoolInfo(null);
+  $('vrows').innerHTML = ''; addRow(); renderThumbs(); invalidatePdf();
+  showMsg($('outMsg'), ''); $('savedNote').textContent = '';
+  S.restoring = false;
+  DB.del('draft').catch(function () {});
+  showMsg($('stepMsg'), S.data.archiveReady ? '' : 'ملاحظة: مجلد الأرشفة غير مضبوط بعد. الحفظ في الجهاز يعمل.', 'info');
+  goStep(0);
+}
+
+/* ---- المهندس ---- */
+autocomplete($('engineer'), {
+  items: function () { return S.data.engineers; },
+  texts: function (n) { return [n]; },
+  label: function (n) { return n; },
+  onPick: function (n) { $('engineer').value = n; suggestBox($('engineerSug')); invalidatePdf(); },
+  onType: invalidatePdf,
+  onBlur: function () {
+    var v = $('engineer').value.trim();
+    if (!v || S.data.engineers.indexOf(v) >= 0) return suggestBox($('engineerSug'));
+    var r = rank(v, S.data.engineers, function (n) { return [n]; }, 1)[0];
+    suggestBox($('engineerSug'), r && r.it !== v ? r.it : '', function () { $('engineer').value = r.it; invalidatePdf(); });
+  }
+});
+
+/* ---- المدرسة ---- */
+function showSchoolInfo(s) {
+  var box = $('schoolInfo'); box.innerHTML = '';
+  if (!s) return box.classList.add('hidden');
+  [['الحي', s.district], ['المرحلة', s.stage], ['الجنس', s.gender], ['المشرف', s.supervisor], ['رقم العقد', s.contract]].forEach(function (x) {
+    if (!x[1]) return;
+    var d = el('div'); d.appendChild(el('span', null, x[0])); d.appendChild(document.createTextNode(x[1])); box.appendChild(d);
+  });
+  box.classList.toggle('hidden', !box.children.length);
+}
+function setSchool(s) {
+  var prevContract = S.selectedSchool ? S.selectedSchool.contract : '';
+  S.selectedSchool = s;
+  $('school').value = s.name; $('ministry').value = s.number; $('sector').value = s.sector || '';
+  // رقم العقد من بيانات المبنى (يمكن تعديله)
+  if (s.contract && (!$('cnum').value.trim() || $('cnum').value.trim() === prevContract || $('cnum').value.trim() === S.autoContract)) {
+    $('cnum').value = s.contract; S.autoContract = s.contract;
+  }
+  showSchoolInfo(s);
+  suggestBox($('schoolSug')); invalidatePdf(); saveDraftSoon();
+}
+var schoolTexts = function (s) { return [s.name, s.number]; };
+autocomplete($('school'), {
+  items: function () { return S.data.schools; },
+  texts: schoolTexts,
+  // إذا كتب رقمًا وزاريًا نعرض المدارس التي يحتوي رقمها على ما كُتب فقط
+  pre: function (q) {
+    var nq = norm(q).replace(/\s|-/g, '');
+    if (!/^[a-z]?\d{2,}$/.test(nq)) return null;
+    return S.data.schools.filter(function (s) { return norm(s.number).replace(/\s|-/g, '').indexOf(nq) >= 0; })
+      .sort(function (a, b) { return norm(a.number).length - norm(b.number).length; });
+  },
+  label: function (s) { return s.name; },
+  sub: function (s) { return [s.number, s.sector, s.district, s.stage].filter(Boolean).join(' • '); },
+  onPick: setSchool,
+  onType: function () { S.selectedSchool = null; $('sector').value = ''; showSchoolInfo(null); invalidatePdf(); },
+  onBlur: function () {
+    var v = $('school').value.trim();
+    if (!v || S.selectedSchool) return suggestBox($('schoolSug'));
+    var exact = S.data.schools.filter(function (s) { return s.name === v || (s.number && norm(s.number) === norm(v)); })[0];
+    if (exact) return setSchool(exact);
+    var r = rank(v, S.data.schools, schoolTexts, 1)[0];
+    suggestBox($('schoolSug'), r ? r.it.name + ' (' + r.it.number + ')' : '', function () { setSchool(r.it); });
+  }
+});
+['ministry', 'vdate', 'vtime', 'vnum', 'cnum'].forEach(function (id) { $(id).addEventListener('input', invalidatePdf); });
+$('wizard').addEventListener('input', saveDraftSoon);
+$('wizard').addEventListener('change', saveDraftSoon);
+
+/* ---- المخالفات ---- */
+function addRow(desc, clause) {
+  var wrap = document.createElement('div'); wrap.className = 'vrow';
+  wrap.innerHTML = '<button type="button" class="danger del">حذف</button>' +
+    '<label>وصف المخالفة</label><textarea class="vdesc" placeholder="مثال: عدم الالتزام بالصيانة الدورية لأجهزة إنذار الحريق والملحقات التابعة لها."></textarea>' +
+    '<label>بند المخالفة بالعقد (رقم أو وصف)</label><div class="ac"><input class="vclause" autocomplete="off" placeholder="اختر من القائمة أو اكتب البند"><div class="ac-list"></div></div>';
+  $('vrows').appendChild(wrap);
+  var ta = wrap.querySelector('.vdesc'), cl = wrap.querySelector('.vclause');
+  ta.value = desc || ''; cl.value = clause || '';
+  ta.addEventListener('input', function () { invalidatePdf(); if (!S.notesEdited) $('notes').value = buildNotes(); });
+  cl.addEventListener('input', invalidatePdf);
+  autocomplete(cl, {
+    items: function () { return S.data.clauses; }, texts: function (c) { return [c]; }, label: function (c) { return c; }, all: true,
+    onPick: function (c) { cl.value = c; invalidatePdf(); }
+  });
+  wrap.querySelector('.del').addEventListener('click', function () {
+    if ($('vrows').children.length <= 1) { ta.value = ''; cl.value = ''; } else wrap.remove();
+    invalidatePdf(); if (!S.notesEdited) $('notes').value = buildNotes(); saveDraftSoon();
+  });
+}
+$('btnAddRow').addEventListener('click', function () { addRow(); saveDraftSoon(); });
+
+function cleanText(s) {
+  return String(s || '')
+    .replace(/\s*،\s*(?=و)/g, ' ').replace(/\s*،\s*/g, ' - ')
+    .replace(/\s+([.:!؟])/g, '$1')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/(^|\s)الى(?=[\s.]|$)/g, '$1إلى')
+    .replace(/(^|\s)انذار(?=[\s.]|$)/g, '$1إنذار')
+    .replace(/(^|\s)اجهزة(?=[\s.]|$)/g, '$1أجهزة')
+    .replace(/(^|\s)اعمال(?=[\s.]|$)/g, '$1أعمال')
+    .trim();
+}
+function endDot(s) { s = s.trim(); return !s ? s : /[.!؟]$/.test(s) ? s : s + '.'; }
+function rawRows() {
+  return Array.prototype.map.call(document.querySelectorAll('.vrow'), function (w) {
+    return { desc: w.querySelector('.vdesc').value, clause: w.querySelector('.vclause').value };
+  });
+}
+function getRows() {
+  return rawRows().map(function (r) { return { desc: endDot(cleanText(r.desc)), clause: cleanText(r.clause) }; })
+    .filter(function (r) { return r.desc; });
+}
+function buildNotes() {
+  var parts = getRows().map(function (r) { return r.desc.replace(/[.!؟]+$/, ''); });
+  if (!parts.length) return '';
+  var body = parts.join(' و');
+  return 'خلال الزيارة الميدانية تم رصد ' + body + (/مبنى المدرسي|المدرسة/.test(body) ? '.' : ' بالمبنى المدرسي.');
+}
+$('notes').addEventListener('input', function () { S.notesEdited = true; invalidatePdf(); });
+$('btnRegen').addEventListener('click', function () { S.notesEdited = false; $('notes').value = buildNotes(); invalidatePdf(); saveDraftSoon(); });
+
+/* ---- الصور ---- */
+$('photos').addEventListener('change', function (e) {
+  var files = Array.prototype.slice.call(e.target.files || []);
+  e.target.value = '';
+  var room = MAX_PHOTOS - S.photos.length;
+  if (files.length > room) showMsg($('photoMsg'), 'الحد الأقصى ' + MAX_PHOTOS + ' صورة. لم تتم إضافة ' + (files.length - room) + ' صورة.', 'err');
+  else showMsg($('photoMsg'), files.length ? 'جاري تجهيز الصور...' : '', 'info');
+  files = files.slice(0, Math.max(0, room));
+  var chain = Promise.resolve(), failed = 0;
+  files.forEach(function (f) {
+    chain = chain.then(function () { return resizeImage(f).then(function (p) { S.photos.push(p); }, function () { failed++; }); });
+  });
+  chain.then(function () {
+    renderThumbs(); invalidatePdf(); saveDraftSoon();
+    if (failed) showMsg($('photoMsg'), 'تعذر قراءة ' + failed + ' صورة.', 'err');
+    else if (files.length <= room) showMsg($('photoMsg'), '');
+  });
+});
+function resizeImage(file) {
+  return new Promise(function (res, rej) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, MAX_DIM / Math.max(w, h));
+      var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+      var ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      res({ src: c.toDataURL('image/jpeg', 0.88), w: c.width, h: c.height });
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); rej(); };
+    img.src = url;
+  });
+}
+function renderThumbs() {
+  var t = $('thumbs'); t.innerHTML = '';
+  S.photos.forEach(function (p, i) {
+    var d = document.createElement('div'); d.className = 'thumb';
+    var im = document.createElement('img'); im.src = p.src; d.appendChild(im);
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = '✕';
+    b.addEventListener('click', function () { if (confirm('حذف هذه الصورة من التقرير؟')) { S.photos.splice(i, 1); renderThumbs(); invalidatePdf(); saveDraftSoon(); } });
+    d.appendChild(b); t.appendChild(d);
+  });
+}
+
+/* ===================== التنقل ===================== */
+function validate(step) {
+  if (step === 0 && !$('engineer').value.trim()) return 'اكتب اسم المهندس الاستشاري.';
+  if (step === 1 && !$('school').value.trim()) return 'اكتب اسم المدرسة.';
+  if (step === 2 && (!/^\d{4}-\d{2}-\d{2}$/.test($('vdate').value) || !/^\d{2}:\d{2}$/.test($('vtime').value))) return 'أدخل التاريخ والوقت.';
+  if (step === 3 && !getRows().length) return 'اكتب وصف المخالفة.';
+  if (step === 3 && rawRows().some(function (r) { return r.desc.trim() && !r.clause.trim(); })) return 'اختر بند المخالفة بالعقد لكل مخالفة.';
+  if (step === 3 && rawRows().some(function (r) { return !r.desc.trim() && r.clause.trim(); })) return 'اكتب وصف المخالفة للبند المختار أو احذف السطر.';
+  if (step === 4 && !$('notes').value.trim()) return 'الملاحظات العامة لا يمكن أن تكون فارغة.';
+  return '';
+}
+function goStep(n) {
+  S.step = n;
+  document.querySelectorAll('.step').forEach(function (el) { el.classList.toggle('hidden', Number(el.dataset.step) !== n); });
+  var pr = $('progress'); pr.innerHTML = '';
+  for (var i = 0; i < S.steps; i++) { var sp = document.createElement('span'); if (i <= n) sp.className = 'on'; pr.appendChild(sp); }
+  $('btnBack').style.visibility = n === 0 ? 'hidden' : 'visible';
+  $('btnNext').textContent = n === S.steps - 1 ? 'تقرير جديد' : 'التالي';
+  if (n === 4 && (!S.notesEdited || !$('notes').value.trim())) { S.notesEdited = false; $('notes').value = buildNotes(); }
+  if (n === 6) {
+    showMsg($('outMsg'), '');
+    ensureCode().catch(function (e) {
+      showMsg($('outMsg'), (e && e.network ? 'لا يوجد ترميز محفوظ في الجوال ولا يوجد اتصال. اتصل بالإنترنت ثم افتح المعاينة مرة ثانية.' : 'تعذر الحصول على ترميز المخالفة: ' + (e && e.message || e)), 'err');
+    }).then(showPreview);
+  }
+  saveDraftSoon();
+  window.scrollTo(0, 0);
+}
+$('btnNext').addEventListener('click', function () {
+  if (S.step === S.steps - 1) {
+    if (S.archivedKey !== reportKey() && !confirm('لم يتم إرسال هذا التقرير إلى المجلد التشاركي. بدء تقرير جديد وحذف المسودة؟')) return;
+    return startReport();
+  }
+  var err = validate(S.step); showMsg($('stepMsg'), err, 'err');
+  if (!err) goStep(S.step + 1);
+});
+$('btnBack').addEventListener('click', function () { showMsg($('stepMsg'), ''); if (S.step > 0) goStep(S.step - 1); });
+
+/* ===================== ترميز المخالفة (JEDVI_000123) =====================
+ * الخادم يصدر الترميز بالتسلسل. الجوال يحتفظ بعدد من الترميزات المحجوزة ليعمل بدون إنترنت.
+ */
+function ensureCode() {
+  var cur = $('vnum').value.trim();
+  if (cur) return Promise.resolve(cur);
+  return DB.get('codes').then(function (pool) {
+    pool = Array.isArray(pool) ? pool : [];
+    if (pool.length) { var c = pool.shift(); return DB.set('codes', pool).then(function () { return c; }); }
+    return api('reserve', { token: S.token, count: 1 }).then(function (r) { return r.codes[0]; });
+  }).then(function (c) {
+    $('vnum').value = c; invalidatePdf(); saveDraft(); topUpCodes(); return c;
+  });
+}
+function topUpCodes() {
+  if (!navigator.onLine || !S.token || S.toppingUp) return Promise.resolve();
+  S.toppingUp = true;
+  return DB.get('codes').then(function (pool) {
+    pool = Array.isArray(pool) ? pool : [];
+    if (pool.length >= 5) return;
+    return api('reserve', { token: S.token, count: 5 - pool.length }).then(function (r) {
+      return DB.get('codes').then(function (p2) { return DB.set('codes', (Array.isArray(p2) ? p2 : []).concat(r.codes)); });
+    });
+  }).catch(function () {}).then(function () { S.toppingUp = false; });
+}
+
+/* ===================== رسم صفحات النموذج (Canvas) =====================
+ * نرسم كل صفحة A4 بأنفسنا على Canvas: المتصفح يشكّل الحروف العربية بشكل سليم
+ * في كل الأجهزة، والمعاينة هي نفس الصور التي تدخل ملف PDF بالضبط.
+ */
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function fmtDate(iso) { var p = String(iso).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
+
+var PW = 794, PH = 1123, SCALE = 2, MX = 42, MT = 38;
+var C = { red: '#c8102e', teal: '#1aa6a6', tealD: '#127c7c', tealL: '#e6f5f5', ink: '#111', line: '#555', muted: '#888' };
+var FONT = "Tajawal, Tahoma, Arial, sans-serif";
+function font(w, px) { return w + ' ' + px + 'px ' + FONT; }
+
+function loadFonts() {
+  if (!document.fonts || !document.fonts.load) return Promise.resolve();
+  return Promise.all([400, 500, 700, 800].map(function (w) { return document.fonts.load(font(w, 16), 'مخالفة abc 123'); }))
+    .catch(function () {});
+}
+function loadImg(src) {
+  return new Promise(function (res, rej) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = rej; im.src = src; });
+}
+function newPage() {
+  var c = document.createElement('canvas'); c.width = PW * SCALE; c.height = PH * SCALE;
+  var ctx = c.getContext('2d'); ctx.scale(SCALE, SCALE);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, PW, PH);
+  ctx.textBaseline = 'alphabetic';
+  return { c: c, ctx: ctx };
+}
+/* نص من اليمين (RTL) */
+function rtext(ctx, t, x, y, f, color) {
+  ctx.font = f; ctx.fillStyle = color || C.ink; ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.fillText(t, x, y);
+  return ctx.measureText(t).width;
+}
+function ctext(ctx, t, x, y, f, color, dir) {
+  ctx.font = f; ctx.fillStyle = color || C.ink; ctx.direction = dir || 'rtl'; ctx.textAlign = 'center'; ctx.fillText(t, x, y);
+}
+function ltext(ctx, t, x, y, f, color, dir) {
+  ctx.font = f; ctx.fillStyle = color || C.ink; ctx.direction = dir || 'ltr'; ctx.textAlign = 'left'; ctx.fillText(t, x, y);
+  return ctx.measureText(t).width;
+}
+/* تقسيم النص إلى أسطر حسب العرض */
+function wrap(ctx, text, maxW, f) {
+  ctx.font = f; ctx.direction = 'rtl';
+  var out = [];
+  String(text || '').split('\n').forEach(function (para) {
+    var words = para.split(/\s+/).filter(Boolean), line = '';
+    if (!words.length) { out.push(''); return; }
+    words.forEach(function (w) {
+      var t = line ? line + ' ' + w : w;
+      if (ctx.measureText(t).width <= maxW || !line) {
+        // كلمة أطول من السطر: نقسمها
+        if (!line && ctx.measureText(w).width > maxW) {
+          var part = '';
+          Array.from(w).forEach(function (ch) {
+            if (ctx.measureText(part + ch).width > maxW && part) { out.push(part); part = ch; } else part += ch;
+          });
+          line = part;
+        } else line = t;
+      } else { out.push(line); line = w; }
+    });
+    out.push(line);
+  });
+  return out;
+}
+function rrect(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+}
+function box(ctx, x, y, w, h, fill) {
+  if (fill) { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
+  ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w, h);
+}
+
+/* رأس الصفحة: يتكرر في كل الصفحات */
+function drawHeader(ctx, info, logoImg) {
+  var R = PW - MX;
+  rtext(ctx, 'مخالفة', R, MT + 40, font(800, 32));
+  if (logoImg) {
+    var h = 58, w = logoImg.width * h / logoImg.height;
+    ctx.drawImage(logoImg, MX, MT + 2, w, h);
+  } else {
+    ltext(ctx, 'LAND STERLING', MX, MT + 40, font(800, 26), C.red);
+  }
+  ctx.fillStyle = C.red; ctx.fillRect(MX, MT + 66, PW - 2 * MX, 2);
+  // الشريط التركوازي
+  ctx.fillStyle = C.teal; rrect(ctx, MX, MT + 80, PW - 2 * MX, 36, 5); ctx.fill();
+  ctext(ctx, info.bar, PW / 2, MT + 104, font(700, 17), '#fff');
+  // رقم المخالفة والتاريخ
+  var y = MT + 148;
+  var lw = rtext(ctx, 'رقم المخالفة:', R, y, font(400, 16));
+  rtext(ctx, info.code || '—', R - lw - 8, y, font(700, 16), info.code ? C.ink : C.muted);
+  var dv = info.dateText;
+  ctx.font = font(700, 16); var dw = ctx.measureText(dv).width;
+  ltext(ctx, dv, MX, y, font(700, 16), C.ink, 'ltr');
+  ltext(ctx, 'التاريخ:', MX + dw + 8, y, font(400, 16), C.ink, 'rtl');
+  return MT + 172;
+}
+function sectionTitle(ctx, t, y) { rtext(ctx, t, PW - MX, y, font(800, 17), C.tealD); return y + 12; }
+function footer(ctx, i, n) { ltext(ctx, 'Page ' + i + ' / ' + n, MX, PH - 14, font(400, 11), C.muted, 'ltr'); }
+
+function drawFirstPage(info, logoImg) {
+  var pg = newPage(), ctx = pg.ctx, R = PW - MX, W = PW - 2 * MX;
+  var y = drawHeader(ctx, info, logoImg);
+
+  // جدول بيانات المبنى (عمودان من التسميات وعمودان من القيم)
+  y = sectionTitle(ctx, 'بيانات المبنى', y + 18);
+  var cw = [112, 262, 122, W - 112 - 262 - 122], f = font(400, 15), fb = font(700, 15);
+  info.building.forEach(function (row) {
+    var lines = [wrap(ctx, row[1], cw[1] - 16, f), wrap(ctx, row[3], cw[3] - 16, f)];
+    var h = Math.max(36, Math.max(lines[0].length, lines[1].length) * 22 + 14), x = R;
+    [0, 1, 2, 3].forEach(function (k) {
+      x -= cw[k];
+      var isTh = k % 2 === 0;
+      box(ctx, x, y, cw[k], h, isTh ? C.tealL : null);
+      if (isTh) rtext(ctx, row[k], x + cw[k] - 8, y + h / 2 + 5, fb);
+      else lines[(k - 1) / 2].forEach(function (ln, j) { rtext(ctx, ln, x + cw[k] - 8, y + 24 + j * 22 - (lines[(k - 1) / 2].length - 1) * 0 , f); });
+    });
+    y += h;
+  });
+
+  // جدول الملاحظات المرصودة
+  y = sectionTitle(ctx, 'الملاحظات المرصودة', y + 30);
+  var ow = [46, W - 46 - 210, 210], x0;
+  x0 = R; ['م', 'وصف المخالفة', 'بند المخالفة بالعقد'].forEach(function (t, k) {
+    x0 -= ow[k]; ctx.fillStyle = C.teal; ctx.fillRect(x0, y, ow[k], 34); box(ctx, x0, y, ow[k], 34);
+    ctext(ctx, t, x0 + ow[k] / 2, y + 23, font(700, 15), '#fff');
+  });
+  y += 34;
+  var rows = info.rows.slice(), minRows = Math.max(3, rows.length);
+  for (var i = 0; i < minRows; i++) {
+    var r = rows[i] || { desc: '', clause: '' };
+    var dl = wrap(ctx, r.desc, ow[1] - 18, f), cl = wrap(ctx, r.clause, ow[2] - 18, f);
+    var h = Math.max(40, Math.max(dl.length, cl.length) * 23 + 16);
+    x0 = R;
+    x0 -= ow[0]; box(ctx, x0, y, ow[0], h); if (rows[i]) ctext(ctx, String(i + 1), x0 + ow[0] / 2, y + 26, f);
+    x0 -= ow[1]; box(ctx, x0, y, ow[1], h); dl.forEach(function (ln, j) { rtext(ctx, ln, x0 + ow[1] - 9, y + 26 + j * 23, f); });
+    x0 -= ow[2]; box(ctx, x0, y, ow[2], h); cl.forEach(function (ln, j) { rtext(ctx, ln, x0 + ow[2] - 9, y + 26 + j * 23, f); });
+    y += h;
+  }
+
+  // ملاحظات عامة
+  y = sectionTitle(ctx, 'ملاحظات عامة', y + 30);
+  var nl = wrap(ctx, info.notes, W - 28, f), nh = Math.max(110, nl.length * 27 + 24);
+  box(ctx, MX, y, W, nh);
+  nl.forEach(function (ln, j) { rtext(ctx, ln, R - 14, y + 30 + j * 27, f); });
+  y += nh;
+
+  // التوقيعات أسفل الصفحة
+  var sy = Math.max(y + 40, PH - 130), sw = (W - 2 * 20) / 3;
+  [['توقيع الاستشاري', info.engineer], ['توقيع المقاول', ''], ['التاريخ', info.dateOnly]].forEach(function (s, k) {
+    var xr = R - k * (sw + 20);
+    ctx.fillStyle = C.line; ctx.fillRect(xr - sw, sy, sw, 1);
+    ctext(ctx, s[0], xr - sw / 2, sy + 26, font(700, 16));
+    ctext(ctx, s[1], xr - sw / 2, sy + 56, f, C.ink, k === 2 ? 'ltr' : 'rtl');
+  });
+  return pg;
+}
+
+function drawPhotoPage(info, logoImg, imgs, idx, total) {
+  var pg = newPage(), ctx = pg.ctx;
+  var y = drawHeader(ctx, info, logoImg);
+  y = sectionTitle(ctx, 'صور المخالفة' + (total > 1 ? ' - صفحة ' + idx + ' من ' + total : ''), y + 18);
+  var top = y + 4, bottom = PH - 36, W = PW - 2 * MX, gap = 12;
+  var cols = imgs.length === 1 || imgs.length === 2 ? 1 : 2, rowsN = imgs.length === 1 ? 1 : 2;
+  var cwid = (W - (cols - 1) * gap) / cols, chei = (bottom - top - (rowsN - 1) * gap) / rowsN;
+  imgs.forEach(function (im, k) {
+    var col = cols === 1 ? 0 : k % 2, row = cols === 1 ? k : Math.floor(k / 2);
+    var x = PW - MX - (col + 1) * cwid - col * gap, yy = top + row * (chei + gap);
+    ctx.fillStyle = '#fafafa'; ctx.fillRect(x, yy, cwid, chei);
+    ctx.strokeStyle = '#bbb'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, yy + 0.5, cwid, chei);
+    var k2 = Math.min((cwid - 8) / im.width, (chei - 8) / im.height);
+    var w = im.width * k2, h = im.height * k2;
+    ctx.drawImage(im, x + (cwid - w) / 2, yy + (chei - h) / 2, w, h);
+  });
+  return pg;
+}
+
+function reportInfo() {
+  var f = S.data.fixed, eng = $('engineer').value.trim();
+  return {
+    bar: 'نموذج مخالفة مقاول - ' + f.scope,
+    code: $('vnum').value.trim(),
+    dateText: fmtDate($('vdate').value) + '  ' + $('vtime').value,
+    dateOnly: fmtDate($('vdate').value),
+    engineer: eng,
+    building: [
+      ['اسم المدرسة', $('school').value.trim(), 'الرقم الوزاري', $('ministry').value.trim()],
+      ['المقاول', f.contractor, 'رقم العقد', $('cnum').value.trim()],
+      ['نطاق الأعمال', f.scope, 'المنطقة / المدينة', f.region],
+      ['م. الاستشاري', eng, '', '']
+    ],
+    rows: getRows(),
+    notes: cleanText($('notes').value)
+  };
+}
+
+/* يرسم كل الصفحات ويعيد صور JPEG (نفسها للمعاينة وللـ PDF) */
+function renderPages() {
+  var key = reportKey();
+  if (S.pages && S.pagesKey === key) return Promise.resolve(S.pages);
+  var info = reportInfo(), logoImg = null, out = [];
+  var chunks = []; for (var k = 0; k < S.photos.length; k += 4) chunks.push(S.photos.slice(k, k + 4));
+  var total = 1 + chunks.length;
+  return loadFonts()
+    .then(function () { return S.data.logo ? loadImg(S.data.logo).then(function (im) { logoImg = im; }, function () {}) : null; })
+    .then(function () {
+      var p1 = drawFirstPage(info, logoImg); footer(p1.ctx, 1, total);
+      out.push(p1.c.toDataURL('image/jpeg', 0.92)); p1.c.width = p1.c.height = 0;
+      return chunks.reduce(function (chain, ch, i) {
+        return chain.then(function () { return Promise.all(ch.map(function (p) { return loadImg(p.src); })); })
+          .then(function (imgs) {
+            var pg = drawPhotoPage(info, logoImg, imgs, i + 1, chunks.length); footer(pg.ctx, i + 2, total);
+            out.push(pg.c.toDataURL('image/jpeg', 0.9)); pg.c.width = pg.c.height = 0; // تحرير الذاكرة في الجوال
+          });
+      }, Promise.resolve());
+    })
+    .then(function () { S.pages = out; S.pagesKey = key; return out; });
+}
+
+function showPreview() {
+  var box = $('pages');
+  box.innerHTML = '<div class="empty">جاري تجهيز المعاينة...</div>';
+  return renderPages().then(function (pages) {
+    box.innerHTML = '';
+    pages.forEach(function (src) { var im = document.createElement('img'); im.src = src; im.className = 'pv'; box.appendChild(im); });
+  }).catch(function (e) { box.innerHTML = ''; showMsg($('outMsg'), 'تعذر تجهيز المعاينة: ' + (e && e.message || e), 'err'); });
+}
+
+/* ===================== PDF حقيقي ===================== */
+function reportKey() {
+  return JSON.stringify([$('engineer').value, $('school').value, $('ministry').value, $('vdate').value, $('vtime').value,
+    $('vnum').value, $('cnum').value, getRows(), $('notes').value, S.photos.map(function (p) { return p.src.length; })]);
+}
+function invalidatePdf() { S.pdfBlob = null; S.pdfB64 = ''; S.pdfKey = ''; S.pages = null; S.pagesKey = ''; }
+
+function makePdf() {
+  var key = reportKey();
+  if (S.pdfBlob && S.pdfKey === key) return Promise.resolve(S.pdfBlob);
+  showMsg($('outMsg'), 'جاري إنشاء PDF...', 'info');
+  return renderPages().then(function (pages) {
+    var pdf = new jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+    pages.forEach(function (src, i) {
+      if (i > 0) pdf.addPage('a4', 'portrait');
+      pdf.addImage(src, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+    });
+    pdf.setProperties({ title: ($('vnum').value.trim() ? $('vnum').value.trim() + ' - ' : '') + $('school').value.trim(), creator: 'مرصود - LAND STERLING' });
+    S.pdfBlob = pdf.output('blob'); S.pdfKey = key; S.pdfB64 = '';
+    showMsg($('outMsg'), '');
+    return S.pdfBlob;
+  });
+}
+
+function blobToB64(blob) {
+  return new Promise(function (res, rej) {
+    var r = new FileReader();
+    r.onload = function () { res(String(r.result).split(',')[1]); };
+    r.onerror = rej; r.readAsDataURL(blob);
+  });
+}
+function fileName() { return ($('school').value.trim().replace(/[\\/:*?"<>|#%]/g, ' ').trim() || 'مخالفة') + '.pdf'; }
+function busy(on) { ['btnSave', 'btnArchive', 'btnBack', 'btnNext'].forEach(function (id) { $(id).disabled = on; }); $('pages').classList.toggle('pdf-busy', on); }
+
+function needCode() {
+  if ($('vnum').value.trim()) return false;
+  showMsg($('outMsg'), 'لا يوجد ترميز للمخالفة بعد. اتصل بالإنترنت ثم ارجع خطوة وافتح المعاينة مرة ثانية.', 'err');
+  return true;
+}
+$('btnSave').addEventListener('click', function () {
+  if (needCode()) return;
+  busy(true);
+  makePdf().then(function (blob) {
+    var name = fileName(), file;
+    try { file = new File([blob], name, { type: 'application/pdf' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      return navigator.share({ files: [file], title: name }).then(function () {
+        showMsg($('outMsg'), 'تم. اختر «Save to Files» أو «حفظ في الملفات» من قائمة المشاركة.', 'ok');
+      }, function (e) { if (e && e.name === 'AbortError') return showMsg($('outMsg'), ''); download(blob, name); });
+    }
+    download(blob, name);
+  }).catch(function (e) { showMsg($('outMsg'), 'تعذر إنشاء PDF: ' + (e && e.message || e), 'err'); })
+    .then(function () { busy(false); });
+});
+function download(blob, name) {
+  var url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  showMsg($('outMsg'), 'تم تنزيل الملف: ' + name, 'ok');
+}
+
+$('btnArchive').addEventListener('click', function () {
+  if (!S.data.archiveReady) return showMsg($('outMsg'), 'مجلد الأرشفة غير مضبوط بعد. احفظ الملف في الجهاز.', 'err');
+  if (needCode()) return;
+  if (S.archivedKey && S.archivedKey === reportKey() && !confirm('تم إرسال هذا التقرير أو وضعه في قائمة الإرسال من قبل. إرسال نسخة إضافية؟')) return;
+  busy(true);
+  var item;
+  makePdf().then(function (blob) { return S.pdfB64 || blobToB64(blob).then(function (b) { S.pdfB64 = b; return b; }); })
+    .then(function (b64) {
+      item = {
+        sendId: uuid(), createdAt: Date.now(),
+        title: $('vnum').value.trim() + ' - ' + $('school').value.trim() + ' - ' + fmtDate($('vdate').value),
+        meta: {
+          engineerName: $('engineer').value.trim(), schoolName: $('school').value.trim(),
+          ministryNumber: $('ministry').value.trim(), violationDate: $('vdate').value, violationTime: $('vtime').value,
+          rows: getRows(), generalNotes: cleanText($('notes').value), code: $('vnum').value.trim()
+        },
+        pdfBase64: b64
+      };
+      // يُحفظ أولًا في الجوال ثم يُرسل؛ لا يضيع إذا انقطع النت
+      return DB.outPut(item).then(function () {
+        return histAdd({ sendId: item.sendId, createdAt: item.createdAt, state: 'queued',
+          school: item.meta.schoolName, engineer: item.meta.engineerName, number: item.meta.ministryNumber, code: item.meta.code,
+          date: item.meta.violationDate, time: item.meta.violationTime,
+          desc: item.meta.rows.map(function (r) { return r.desc; }).join(' | ') });
+      });
+    })
+    .then(function () {
+      S.archivedKey = reportKey(); saveDraftSoon(); refreshOutbox();
+      showMsg($('outMsg'), 'جاري الإرسال إلى المجلد التشاركي...', 'info');
+      return sendItem(item);
+    })
+    .then(function (r) {
+      if (!r || !r.ok) throw new Error('لم يؤكد الخادم الحفظ');
+      showMsg($('outMsg'), '✅ تم الحفظ في: ' + r.path, 'ok');
+    })
+    .catch(function (e) {
+      if (!item) return showMsg($('outMsg'), 'تعذر تجهيز التقرير: ' + (e && e.message || e), 'err');
+      if (e.network) showMsg($('outMsg'), '📥 لا يوجد اتصال. التقرير محفوظ في الجوال وسيُرسل تلقائيًا عند عودة الإنترنت أثناء فتح الموقع.', 'info');
+      else if (e.code === 'AUTH') showMsg($('outMsg'), 'انتهت الجلسة. التقرير محفوظ في الجوال. اضغط «خروج» ثم سجّل الدخول ليُرسل.', 'err');
+      else showMsg($('outMsg'), '❌ فشل الإرسال: ' + e.message + ' - التقرير محفوظ في قائمة الانتظار ويمكن إعادة المحاولة.', 'err');
+    })
+    .then(function () { busy(false); refreshOutbox(); });
+});
+
+/* ===================== متابعة التقارير ===================== */
+function histAll() { return DB.get('history').then(function (h) { return Array.isArray(h) ? h : []; }); }
+function histAdd(e) { return histAll().then(function (h) { h.unshift(e); return DB.set('history', h.slice(0, 300)); }); }
+function histUpdate(id, patch) {
+  return histAll().then(function (h) {
+    h.forEach(function (e) { if (e.sendId === id) Object.assign(e, patch); });
+    return DB.set('history', h);
+  });
+}
+function badgeFor(state, status) {
+  if (state === 'queued') return ['⏳ بانتظار الإرسال', 'b-wait'];
+  var st = status || 'تم الإصدار';
+  var cls = { 'تم الإصدار': 'b-ok', 'قيد المراجعة': 'b-rev', 'معتمدة': 'b-ok', 'مرسلة للمقاول': 'b-rev', 'تمت المعالجة': 'b-done', 'ملغاة': 'b-x' }[st] || 'b-rev';
+  return ['✅ ' + st, cls];
+}
+function repRow(title, lines, badge, extra) {
+  var d = el('div', 'rep'), info = el('div');
+  info.appendChild(el('b', null, title));
+  lines.filter(Boolean).forEach(function (l) { info.appendChild(el('small', null, l)); });
+  d.appendChild(info);
+  var right = el('div'); right.style.textAlign = 'left';
+  right.appendChild(el('span', 'badge ' + badge[1], badge[0]));
+  if (extra) { right.appendChild(el('br')); right.appendChild(extra); }
+  d.appendChild(right);
+  return d;
+}
+function fmtTs(ms) {
+  if (!ms) return '';
+  try { return new Date(ms).toLocaleString('ar-SA-u-nu-latn-ca-gregory', { timeZone: 'Asia/Riyadh', dateStyle: 'short', timeStyle: 'short' }); } catch (e) { return ''; }
+}
+function renderMine() {
+  return Promise.all([histAll(), DB.outAll().catch(function () { return []; }), DB.get('draft').catch(function () { return null; })]).then(function (res) {
+    var h = res[0], pending = {}, draft = res[2];
+    res[1].forEach(function (o) { pending[o.sendId] = true; });
+    var dBox = $('repDraft'); dBox.innerHTML = '';
+    if (hasContent(draft) && !draft.archivedKey) {
+      var btn = el('button', 'ghost', 'متابعة التعبئة'); btn.type = 'button'; btn.style.marginTop = '6px';
+      btn.addEventListener('click', closeReports);
+      dBox.appendChild(repRow(draft.school || 'تقرير بدون مدرسة', ['لم يُرسل بعد', 'آخر حفظ: ' + fmtTs(draft.savedAt)], ['📝 مسودة', 'b-draft'], btn));
+    }
+    var box = $('repMine'); box.innerHTML = '';
+    if (!h.length) { box.appendChild(el('div', 'empty', 'لا توجد تقارير مرسلة من هذا الجوال بعد.')); return; }
+    h.forEach(function (e) {
+      var state = pending[e.sendId] ? 'queued' : e.state;
+      box.appendChild(repRow((e.code ? e.code + ' • ' : '') + (e.school || '-'), [
+        'المهندس: ' + (e.engineer || '-') + (e.number ? ' • الرقم الوزاري: ' + e.number : ''),
+        'تاريخ المخالفة: ' + fmtDate(e.date || '') + (e.time ? ' ' + e.time : ''),
+        e.sentAt ? 'وصل المجلد التشاركي: ' + fmtTs(e.sentAt) : 'محفوظ في الجوال ولم يصل بعد',
+        e.note ? 'ملاحظة: ' + e.note : ''
+      ], badgeFor(state, e.status)));
+    });
+  });
+}
+function refreshStatuses() {
+  if (!navigator.onLine) { $('repHint').textContent = 'غير متصل: الحالات المعروضة من آخر تحديث.'; return Promise.resolve(); }
+  return histAll().then(function (h) {
+    var ids = h.filter(function (e) { return e.state === 'sent'; }).map(function (e) { return e.sendId; });
+    if (!ids.length) return;
+    return api('track', { token: S.token, sendIds: ids }).then(function (r) {
+      var map = {}; r.items.forEach(function (it) { map[it.sendId] = it; });
+      h.forEach(function (e) { var it = map[e.sendId]; if (it) { e.status = it.status; e.note = it.note; } });
+      $('repHint').textContent = 'آخر تحديث للحالات: ' + fmtTs(Date.now());
+      return DB.set('history', h);
+    });
+  }).then(renderMine).catch(function (e) {
+    if (e.code === 'AUTH') { lsSet('lsv_session', null); showLogin(e.message); }
+    else showMsg($('repMsg'), 'تعذر تحديث الحالات: ' + e.message, 'err');
+  });
+}
+function openReports() {
+  $('wizard').classList.add('hidden'); $('reportsView').classList.remove('hidden');
+  showMsg($('repMsg'), ''); window.scrollTo(0, 0);
+  clearTimeout(draftTimer);
+  saveDraft().catch(function () {}).then(renderMine).then(refreshStatuses);
+}
+function closeReports() { $('reportsView').classList.add('hidden'); $('wizard').classList.remove('hidden'); }
+$('btnReports').addEventListener('click', function () { $('reportsView').classList.contains('hidden') ? openReports() : closeReports(); });
+$('btnBackToForm').addEventListener('click', closeReports);
+$('btnRepRefresh').addEventListener('click', function () { showMsg($('repMsg'), ''); refreshStatuses(); });
+$('btnRepSearch').addEventListener('click', function () {
+  var q = $('repQ').value.trim(), box = $('repResults');
+  if (q.length < 2) return showMsg($('repMsg'), 'اكتب حرفين على الأقل.', 'err');
+  showMsg($('repMsg'), 'جاري البحث...', 'info'); box.innerHTML = '';
+  api('track', { token: S.token, q: q }).then(function (r) {
+    showMsg($('repMsg'), '');
+    if (!r.items.length) return box.appendChild(el('div', 'empty', 'لا توجد مخالفات مسجلة بهذا البحث.'));
+    r.items.forEach(function (it) {
+      box.appendChild(repRow((it.code ? it.code + ' • ' : '') + it.school, [
+        'المهندس: ' + it.engineer + (it.number ? ' • الرقم الوزاري: ' + it.number : ''),
+        'تاريخ المخالفة: ' + fmtDate(it.date) + (it.time ? ' ' + it.time : ''),
+        it.desc ? 'الوصف: ' + it.desc : '',
+        it.note ? 'ملاحظة: ' + it.note : ''
+      ], badgeFor('sent', it.status)));
+    });
+  }).catch(function (e) { showMsg($('repMsg'), e.network ? 'البحث يحتاج اتصالًا بالإنترنت.' : e.message, 'err'); });
+});
+$('repQ').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('btnRepSearch').click(); });
+
+/* ===================== التشغيل ===================== */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+(function () {
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var standalone = window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (ios && !standalone) $('iosTip').classList.remove('hidden');
+  var deferred = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; $('btnInstall').classList.remove('hidden'); });
+  $('btnInstall').addEventListener('click', function () { if (deferred) { deferred.prompt(); deferred = null; $('btnInstall').classList.add('hidden'); } });
+})();
+boot();
+</script>
+</body>
+</html>
